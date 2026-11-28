@@ -30,7 +30,7 @@ class PozzoApp extends StatefulWidget {
 class _PozzoAppState extends State<PozzoApp> with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
   final SessionManager session = getIt<SessionManager>();
-  late SessionStatus _status = session.status;
+  late SessionStatus _status;
 
   /// The code of the invitation link the app was opened with, kept until there is a session to join with.
   String? _pendingInvitation =
@@ -39,6 +39,8 @@ class _PozzoAppState extends State<PozzoApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    // Read now, not on first use: the session may finish loading before the first change is heard.
+    _status = session.status;
     WidgetsBinding.instance.addObserver(this);
     session.addListener(_onSessionChanged);
   }
