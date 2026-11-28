@@ -136,11 +136,12 @@ class ReviewsViewModel extends ViewModel<ReviewsState> {
 String _issues(Contribution contribution) =>
     contribution.inconsistencies.map((item) => item.label.toLowerCase()).join(', ');
 
-/// C7: "Aportes por revisar".
+/// C7: "Aportes por revisar", or only the contributions already reviewed, which can be reviewed again.
 class ReviewsPage extends StatefulWidget {
-  const ReviewsPage({super.key, required this.groupId});
+  const ReviewsPage({super.key, required this.groupId, this.reviewedOnly = false});
 
   final String groupId;
+  final bool reviewedOnly;
 
   @override
   State<ReviewsPage> createState() => _ReviewsPageState();
@@ -174,7 +175,7 @@ class _ReviewsPageState extends State<ReviewsPage> {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Aportes por revisar')),
+      appBar: AppBar(title: Text(widget.reviewedOnly ? 'Aportes revisados' : 'Aportes por revisar')),
       body: ListenableBuilder(
         listenable: viewModel,
         builder: (context, child) {
@@ -189,30 +190,35 @@ class _ReviewsPageState extends State<ReviewsPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  'Estos comprobantes no coinciden con lo esperado. Revisa cada uno y decide si lo apruebas.',
+                  widget.reviewedOnly
+                      ? 'Mientras no entregues el pozo, puedes volver a revisar lo que aprobaste o rechazaste.'
+                      : 'Estos comprobantes no coinciden con lo esperado. Revisa cada uno y decide si lo apruebas.',
                   style: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 12),
-                if (state.reviews.isEmpty)
+                if (widget.reviewedOnly && state.reviewed.isEmpty)
+                  InfoBanner(text: 'Aún no revisas aportes en el período ${period.turnNumber}.', icon: Icons.task_alt),
+                if (!widget.reviewedOnly && state.reviews.isEmpty)
                   InfoBanner(text: 'No hay aportes por revisar en el período ${period.turnNumber}.', icon: Icons.task_alt),
                 ErrorText(state.errorMessage),
-                for (final contribution in state.reviews)
-                  Card(
-                    margin: const EdgeInsets.only(top: 8),
-                    child: ListTile(
-                      onTap: () => _open(contribution),
-                      leading: InitialsAvatar(
-                        name: contribution.memberName,
-                        size: 40,
-                        photoUrl: state.photos[contribution.membershipId],
+                if (!widget.reviewedOnly)
+                  for (final contribution in state.reviews)
+                    Card(
+                      margin: const EdgeInsets.only(top: 8),
+                      child: ListTile(
+                        onTap: () => _open(contribution),
+                        leading: InitialsAvatar(
+                          name: contribution.memberName,
+                          size: 40,
+                          photoUrl: state.photos[contribution.membershipId],
+                        ),
+                        title: Text(contribution.memberName),
+                        subtitle: Text('${Formats.soles(contribution.amount)} · ${_issues(contribution)}'),
+                        trailing: const Icon(Icons.chevron_right),
                       ),
-                      title: Text(contribution.memberName),
-                      subtitle: Text('${Formats.soles(contribution.amount)} · ${_issues(contribution)}'),
-                      trailing: const Icon(Icons.chevron_right),
                     ),
-                  ),
                 if (state.reviewed.isNotEmpty) ...[
-                  const SectionTitle('Ya revisados'),
+                  if (!widget.reviewedOnly) const SectionTitle('Ya revisados'),
                   for (final contribution in state.reviewed)
                     ListTile(
                       contentPadding: EdgeInsets.zero,

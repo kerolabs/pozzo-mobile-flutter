@@ -95,7 +95,10 @@ class _PotPageState extends State<PotPage> {
                     PopupMenuItem(value: CoverPage(groupId: groupId), child: const Text('Cubrir un aporte')),
                   ],
                   if (organizer && period != null && period.state != PeriodState.delivered)
-                    PopupMenuItem(value: ReviewsPage(groupId: groupId), child: const Text('Aportes revisados')),
+                    PopupMenuItem(
+                      value: ReviewsPage(groupId: groupId, reviewedOnly: true),
+                      child: const Text('Aportes revisados'),
+                    ),
                 ],
               ),
             ],
