@@ -285,6 +285,15 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
                   ),
                 const SizedBox(height: 16),
               ],
+              // The member writes the data of the receipt, so the organizer reviews it before validating (US24).
+              InfoBanner(
+                icon: Icons.edit_note,
+                background: status.warningContainer,
+                foreground: status.onWarningContainer,
+                text: 'Escribes los datos del comprobante a mano. La cabeza de junta revisará tu aporte antes de '
+                    'validarlo.',
+              ),
+              const SizedBox(height: 16),
               PozzoTextField(
                 label: 'Monto',
                 value: form.amount,
@@ -381,7 +390,9 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
                 validated
                     ? 'Tu aporte de ${Formats.soles(contribution.amount)} del período ${period?.turnNumber ?? ''} '
                         'quedó registrado al instante.'
-                    : 'El comprobante no coincide con lo esperado. $payee lo revisará y te avisaremos.',
+                    : contribution.inconsistencies.every((item) => item.field == 'TYPED_BY_HAND')
+                        ? 'Escribiste los datos del comprobante a mano. $payee los revisará y te avisaremos.'
+                        : 'El comprobante no coincide con lo esperado. $payee lo revisará y te avisaremos.',
                 textAlign: TextAlign.center,
                 style: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
               ),
@@ -404,13 +415,18 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
               else if (contribution.inconsistencies.isNotEmpty)
                 SummaryCard(
                   rows: [
-                    for (final item in contribution.inconsistencies) ...[
-                      ('Resultado', item.label),
-                      item.field.startsWith('EDITED_')
-                          ? ('Leído en el comprobante', item.expected)
-                          : ('Esperado · ${item.fieldLabel}', item.expected),
-                      (item.field.startsWith('EDITED_') ? 'Corregido a' : 'Leído en el comprobante', item.found),
-                    ],
+                    for (final item in contribution.inconsistencies)
+                      // Data typed by hand has nothing to compare: the organizer checks it against the receipt.
+                      if (item.field == 'TYPED_BY_HAND') ...[
+                        ('Resultado', item.label),
+                        ('Revisión', 'La cabeza de junta compara los datos que escribiste con el comprobante'),
+                      ] else ...[
+                        ('Resultado', item.label),
+                        item.field.startsWith('EDITED_')
+                            ? ('Leído en el comprobante', item.expected)
+                            : ('Esperado · ${item.fieldLabel}', item.expected),
+                        (item.field.startsWith('EDITED_') ? 'Corregido a' : 'Leído en el comprobante', item.found),
+                      ],
                   ],
                 ),
             ],
