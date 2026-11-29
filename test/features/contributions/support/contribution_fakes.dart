@@ -295,6 +295,20 @@ class FakeAuctionRepository extends Fake implements AuctionRepository {
   }
 }
 
+/// A receipt reader that gives what the test sets, or fails, instead of running ML Kit.
+class FakeReceiptReader implements ReceiptReader {
+  ReadReceipt? answer;
+  Object? error;
+  final paths = <String>[];
+
+  @override
+  Future<ReadReceipt?> read(String imagePath) async {
+    paths.add(imagePath);
+    if (error != null) throw error!;
+    return answer;
+  }
+}
+
 /// The savings group repository the contribution screens only read photos and turns from.
 class FakeSavingsGroupRepository extends Fake implements SavingsGroupRepository {
   TurnCalendar? turns;
