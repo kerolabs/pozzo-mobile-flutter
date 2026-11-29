@@ -12,6 +12,7 @@ import 'package:pozzo/features/contributions/domain/auctions.dart';
 import 'package:pozzo/features/contributions/domain/contributions.dart';
 import 'package:pozzo/features/contributions/infrastructure/contribution_repository_impl.dart';
 import 'package:pozzo/features/contributions/infrastructure/local/my_contributions_dao.dart';
+import 'package:pozzo/features/contributions/infrastructure/ocr/ml_kit_receipt_reader.dart';
 import 'package:pozzo/features/contributions/infrastructure/remote/contributions_api.dart';
 import 'package:pozzo/features/contributions/presentation/auction/auction_view_model.dart';
 import 'package:pozzo/features/contributions/presentation/calendar/swap_turns_page.dart';
@@ -229,6 +230,8 @@ void _contributions() {
   getIt.registerLazySingleton(() => GetMyContributionsUseCase(repository: repository()));
   getIt.registerLazySingleton(() => ClearLocalContributionsUseCase(repository: repository()));
   getIt.registerLazySingleton(() => RegisterContributionUseCase(repository: repository()));
+  getIt.registerLazySingleton<ReceiptReader>(() => const MlKitReceiptReader());
+  getIt.registerLazySingleton(() => ReadReceiptUseCase(reader: getIt<ReceiptReader>()));
   getIt.registerLazySingleton(() => RegisterCashUseCase(repository: repository()));
   getIt.registerLazySingleton(() => RegisterCoverageUseCase(repository: repository()));
   getIt.registerLazySingleton(() => AttachReceiptImageUseCase(repository: repository()));
@@ -253,6 +256,7 @@ void _contributions() {
   getIt.registerFactoryParam<RegisterContributionViewModel, String, void>(
     (groupId, _) => RegisterContributionViewModel(
       getPotState: getIt(),
+      readReceipt: getIt(),
       registerContribution: getIt(),
       attachReceiptImage: getIt(),
       groupId: groupId,

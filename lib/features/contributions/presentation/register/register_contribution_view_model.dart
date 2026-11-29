@@ -59,6 +59,9 @@ class RegisterContributionState {
     this.errorMessage,
     this.result,
     this.imageNotKept = false,
+    this.isReading = false,
+    this.readByApp,
+    this.correcting = false,
   }) : form = form ?? ReceiptForm();
 
   final Cycle? cycle;
@@ -72,6 +75,18 @@ class RegisterContributionState {
   final String? errorMessage;
   final Contribution? result;
   final bool imageNotKept;
+
+  /// The app is reading the photo of the receipt.
+  final bool isReading;
+
+  /// Every field as the app read it from the photo; null when it could not read them all.
+  final ReadByApp? readByApp;
+
+  /// The member chose to correct what the app read; the organizer will review the contribution.
+  final bool correcting;
+
+  /// What was read stays as read until the member chooses to correct it.
+  bool get showsReadData => readByApp != null && !correcting;
 
   /// The receipt matches what the group expects: the amount, a date before the cutoff and the payee.
   bool get matchesExpected {
@@ -96,6 +111,10 @@ class RegisterContributionState {
     bool clearError = false,
     Contribution? result,
     bool? imageNotKept,
+    bool? isReading,
+    ReadByApp? readByApp,
+    bool clearReadByApp = false,
+    bool? correcting,
   }) {
     return RegisterContributionState(
       cycle: cycle ?? this.cycle,
@@ -107,6 +126,9 @@ class RegisterContributionState {
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       result: result ?? this.result,
       imageNotKept: imageNotKept ?? this.imageNotKept,
+      isReading: isReading ?? this.isReading,
+      readByApp: clearReadByApp ? null : readByApp ?? this.readByApp,
+      correcting: correcting ?? this.correcting,
     );
   }
 }
@@ -142,6 +164,7 @@ bool namesMatch(String found, String expected) {
 class RegisterContributionViewModel extends ViewModel<RegisterContributionState> {
   RegisterContributionViewModel({
     required this.getPotState,
+    required this.readReceipt,
     required this.registerContribution,
     required this.attachReceiptImage,
     required this.groupId,
@@ -150,6 +173,7 @@ class RegisterContributionViewModel extends ViewModel<RegisterContributionState>
   }
 
   final GetPotStateUseCase getPotState;
+  final ReadReceiptUseCase readReceipt;
   final RegisterContributionUseCase registerContribution;
   final AttachReceiptImageUseCase attachReceiptImage;
   final String groupId;
@@ -173,23 +197,40 @@ class RegisterContributionViewModel extends ViewModel<RegisterContributionState>
     return true;
   }
 
-  /// The photo of the receipt: the member writes its data and the photo is kept with the contribution.
-  void onImageChosen(Uint8List image) {
+  /// The photo of the receipt, kept with the contribution. The app reads its fields from [imagePath]; what
+  /// it could not read, the member writes.
+  Future<void> onImageChosen(Uint8List image, {String? imagePath}) async {
+    emit(state.copyWith(image: image, isReading: true, clearReadByApp: true, correcting: false, clearError: true));
+    final read = imagePath == null ? null : await readReceipt.execute(imagePath);
     emit(
       state.copyWith(
-        image: image,
+        isReading: false,
         step: RegisterStep.review,
-        form: ReceiptForm(payeeName: state.cycle?.payeeName ?? ''),
-        clearError: true,
+        readByApp: read?.complete,
+        clearReadByApp: read?.complete == null,
+        form: ReceiptForm(
+          amount: read?.amount == null ? '' : Formats.plainAmount(read!.amount!),
+          paidAt: read?.paidAt,
+          payeeName: read?.payeeName ?? state.cycle?.payeeName ?? '',
+          operationNumber: read?.operationNumber ?? '',
+          source: read?.source ?? ReceiptSource.yape,
+        ),
+        errorMessage: read == null ? 'No pudimos leer el comprobante. Completa los datos a mano.' : null,
+        clearError: read != null,
       ),
     );
   }
+
+  /// Lets the member change what the app read; the contribution will wait for the organizer.
+  void correct() => emit(state.copyWith(correcting: true));
 
   void enterManually() => emit(
         state.copyWith(
           step: RegisterStep.review,
           form: ReceiptForm(payeeName: state.cycle?.payeeName ?? ''),
           clearImage: true,
+          clearReadByApp: true,
+          correcting: false,
           clearError: true,
         ),
       );
@@ -226,6 +267,7 @@ class RegisterContributionViewModel extends ViewModel<RegisterContributionState>
           amount: amount,
           paidAt: state.form.paidAt,
           source: state.form.source,
+          readByApp: state.readByApp,
         ),
       );
       var result = contribution;

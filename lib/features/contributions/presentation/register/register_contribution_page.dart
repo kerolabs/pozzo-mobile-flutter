@@ -40,7 +40,7 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
   Future<void> _pick(ImageSource source) async {
     final picked = await ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 85);
     if (picked == null) return;
-    viewModel.onImageChosen(await picked.readAsBytes());
+    await viewModel.onImageChosen(await picked.readAsBytes(), imagePath: picked.path);
   }
 
   @override
@@ -67,7 +67,7 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
             body: SafeArea(
               child: switch (state.step) {
                 RegisterStep.instructions => _instructions(state),
-                RegisterStep.capture => _capture(),
+                RegisterStep.capture => _capture(state),
                 RegisterStep.review => _review(state),
                 RegisterStep.result => _result(state),
               },
@@ -195,7 +195,7 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
     );
   }
 
-  Widget _capture() {
+  Widget _capture(RegisterContributionState state) {
     final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
@@ -210,11 +210,17 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Encuadra el comprobante completo: monto, fecha, destinatario y número de operación. Pozzo guarda la '
-                'imagen para que tú y la cabeza puedan verla después.',
+                'Encuadra el comprobante completo: monto, fecha, destinatario y número de operación. Pozzo lo lee en '
+                'tu teléfono y guarda la imagen para que tú y la cabeza puedan verla después.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
               ),
+              if (state.isReading) ...[
+                const SizedBox(height: 16),
+                const LinearProgressIndicator(),
+                const SizedBox(height: 8),
+                Text('Leyendo el comprobante…', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+              ],
             ],
           ),
         ),
@@ -224,12 +230,14 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
               text: 'Tomar foto',
               icon: Icons.photo_camera_outlined,
               onPressed: () => _pick(ImageSource.camera),
+              enabled: !state.isReading,
             ),
             const SizedBox(height: 8),
             PozzoOutlinedButton(
               text: 'Elegir de la galería',
               icon: Icons.image_outlined,
               onPressed: () => _pick(ImageSource.gallery),
+              enabled: !state.isReading,
             ),
             TextButton(onPressed: viewModel.enterManually, child: const Text('Ingresar los datos a mano')),
           ],
@@ -250,7 +258,9 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                'Completa los datos tal como aparecen en tu comprobante.',
+                state.showsReadData
+                    ? 'Pozzo leyó estos datos de tu comprobante. Revísalos antes de confirmar.'
+                    : 'Completa los datos tal como aparecen en tu comprobante.',
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               if (state.image != null) ...[
@@ -285,16 +295,35 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
                   ),
                 const SizedBox(height: 16),
               ],
-              // The member writes the data of the receipt, so the organizer reviews it before validating (US24).
-              InfoBanner(
-                icon: Icons.edit_note,
-                background: status.warningContainer,
-                foreground: status.onWarningContainer,
-                text: 'Escribes los datos del comprobante a mano. La cabeza de junta revisará tu aporte antes de '
-                    'validarlo.',
-              ),
-              const SizedBox(height: 16),
-              PozzoTextField(
+              if (state.showsReadData) ...[
+                // What the app read stays as read; correcting it sends the contribution to the organizer.
+                SummaryCard(
+                  rows: [
+                    ('Monto', Formats.soles(form.amountValue ?? 0)),
+                    ('Fecha del pago', Formats.mediumDate(form.paidAt)),
+                    ('Destinatario', form.payeeName),
+                    ('N.º de operación', form.operationNumber),
+                    ('Aplicación', form.source.label),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(onPressed: viewModel.correct, child: const Text('Corregir datos')),
+                ),
+              ] else ...[
+                // Data the member corrects or writes is reviewed by the organizer before validating (US24).
+                InfoBanner(
+                  icon: Icons.edit_note,
+                  background: status.warningContainer,
+                  foreground: status.onWarningContainer,
+                  text: state.correcting
+                      ? 'Estás corrigiendo lo que leímos del comprobante. La cabeza de junta revisará tu aporte antes '
+                          'de validarlo.'
+                      : 'Escribes los datos del comprobante a mano. La cabeza de junta revisará tu aporte antes de '
+                          'validarlo.',
+                ),
+                const SizedBox(height: 16),
+                PozzoTextField(
                 label: 'Monto',
                 value: form.amount,
                 onChanged: viewModel.onAmountChanged,
@@ -329,6 +358,7 @@ class _RegisterContributionPageState extends State<RegisterContributionPage> {
                   ],
                 ],
               ),
+              ],
               ErrorText(state.errorMessage),
             ],
           ),
