@@ -110,7 +110,15 @@ class ContributionMappers {
         'amount': receipt.amount,
         'paidAt': Formats.isoDate(receipt.paidAt),
         'source': receipt.source.code,
-        'readByApp': null,
+        'readByApp': switch (receipt.readByApp) {
+          null => null,
+          final read => {
+              'operationNumber': read.operationNumber,
+              'payeeName': read.payeeName,
+              'amount': read.amount,
+              'paidAt': Formats.isoDate(read.paidAt),
+            },
+        },
       };
 
   static MyContributions myContributions(Map<String, dynamic> json, DateTime savedAt, {required bool isOffline}) =>

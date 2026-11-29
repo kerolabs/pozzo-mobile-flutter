@@ -51,6 +51,22 @@ class ClearLocalContributionsUseCase {
   Future<void> execute() => repository.clearLocalContributions();
 }
 
+/// Reads the fields of a receipt from its image on the phone. A receipt the app cannot read gives null, and
+/// the member writes its data.
+class ReadReceiptUseCase {
+  const ReadReceiptUseCase({required this.reader});
+
+  final ReceiptReader reader;
+
+  Future<ReadReceipt?> execute(String imagePath) async {
+    try {
+      return await reader.read(imagePath);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 class RegisterContributionUseCase {
   const RegisterContributionUseCase({required this.repository});
 
@@ -65,6 +81,7 @@ class RegisterContributionUseCase {
           amount: receipt.amount,
           paidAt: receipt.paidAt,
           source: receipt.source,
+          readByApp: receipt.readByApp,
         ),
       );
 }

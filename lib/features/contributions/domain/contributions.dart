@@ -155,6 +155,7 @@ class ReceiptData {
     required this.amount,
     required this.paidAt,
     required this.source,
+    this.readByApp,
   });
 
   final String operationNumber;
@@ -163,6 +164,64 @@ class ReceiptData {
   final double amount;
   final DateTime paidAt;
   final ReceiptSource source;
+
+  /// What the app read from the receipt before the member could change it. The service sends to the
+  /// organizer's review any field that differs, and every receipt sent without it (US24).
+  final ReadByApp? readByApp;
+}
+
+/// The four fields of a receipt exactly as the app read them.
+class ReadByApp {
+  const ReadByApp({
+    required this.operationNumber,
+    required this.payeeName,
+    required this.amount,
+    required this.paidAt,
+  });
+
+  final String operationNumber;
+  final String payeeName;
+  final double amount;
+  final DateTime paidAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReadByApp &&
+      other.operationNumber == operationNumber &&
+      other.payeeName == payeeName &&
+      other.amount == amount &&
+      other.paidAt == paidAt;
+
+  @override
+  int get hashCode => Object.hash(operationNumber, payeeName, amount, paidAt);
+}
+
+/// What could be read from the text of a receipt; any field may be missing and the member completes it.
+class ReadReceipt {
+  const ReadReceipt({this.amount, this.paidAt, this.payeeName, this.operationNumber, this.source});
+
+  final double? amount;
+  final DateTime? paidAt;
+  final String? payeeName;
+  final String? operationNumber;
+  final ReceiptSource? source;
+
+  /// The four fields when the app read all of them; only then the receipt counts as read by the app.
+  ReadByApp? get complete {
+    final amount = this.amount;
+    final paidAt = this.paidAt;
+    final payeeName = this.payeeName;
+    final operationNumber = this.operationNumber;
+    if (amount == null || paidAt == null || payeeName == null || payeeName.trim().isEmpty) return null;
+    if (operationNumber == null || operationNumber.isEmpty) return null;
+    return ReadByApp(operationNumber: operationNumber, payeeName: payeeName, amount: amount, paidAt: paidAt);
+  }
+}
+
+/// Reads the text of a receipt on the phone. The image is not sent anywhere to be read.
+abstract class ReceiptReader {
+  /// What could be read from the image at [imagePath], or null when the app cannot read images here.
+  Future<ReadReceipt?> read(String imagePath);
 }
 
 enum ContributionMethod { transfer, cash, coverage }
@@ -186,6 +245,7 @@ class Inconsistency {
         'EDITED_PAYEE' => 'Destinatario corregido a mano',
         'EDITED_DATE' => 'Fecha corregida a mano',
         'EDITED_OPERATION' => 'Operación corregida a mano',
+        'TYPED_BY_HAND' => 'Datos ingresados a mano',
         _ => field,
       };
 
