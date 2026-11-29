@@ -351,6 +351,13 @@ class _ReviewDetailPageState extends State<ReviewDetailPage> {
                                 detail: 'Pozzo leyó ${edit.expected} · escribió ${edit.found}',
                                 ok: false,
                               ),
+                            // Data the member wrote without Pozzo reading the receipt.
+                            if (contribution.inconsistencies.any((item) => item.field == 'TYPED_BY_HAND'))
+                              const _CheckRow(
+                                title: 'Datos ingresados a mano',
+                                detail: 'Pozzo no leyó el comprobante: compara estos datos con su imagen',
+                                ok: false,
+                              ),
                           ],
                         ),
                       ),
