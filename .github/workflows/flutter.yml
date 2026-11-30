@@ -22,3 +22,6 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      # A release build runs R8, which a debug build skips: it found the missing ML Kit classes that
+      # analyze and test let through. Without the upload key it signs with the debug key.
+      - run: flutter build apk --release
