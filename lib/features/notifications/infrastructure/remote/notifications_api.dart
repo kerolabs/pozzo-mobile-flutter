@@ -30,6 +30,14 @@ class NotificationsApi {
     ];
   }
 
+  /// Registers the push token of this phone and returns the id of the device.
+  Future<String> registerDevice(String pushToken) async {
+    final device = await client.post('members/me/devices', body: {'pushToken': pushToken, 'platform': 'ANDROID'});
+    return (device as Map<String, dynamic>)['id'] as String;
+  }
+
+  Future<void> unregisterDevice(String deviceId) => client.delete('members/me/devices/$deviceId');
+
   Future<ReminderPlan> getReminderPlan(String groupId) async =>
       _plan(await client.get('groups/$groupId/reminder-plan') as Map<String, dynamic>);
 

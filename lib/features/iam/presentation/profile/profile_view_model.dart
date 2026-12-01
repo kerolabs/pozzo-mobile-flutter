@@ -1,11 +1,11 @@
 import 'dart:typed_data';
-
 import 'package:pozzo/core/network/api_exception.dart';
 import 'package:pozzo/core/view_model.dart';
 import 'package:pozzo/features/contributions/application/contribution_use_cases.dart';
 import 'package:pozzo/features/iam/application/auth_use_cases.dart';
 import 'package:pozzo/features/iam/domain/profile.dart';
 import 'package:pozzo/features/iam/presentation/profile/profile_state.dart';
+import 'package:pozzo/features/notifications/application/notification_use_cases.dart';
 import 'package:pozzo/features/savings_groups/application/group_use_cases.dart';
 
 /// I1: the profile of the member, the data only they see and the end of the session.
@@ -18,6 +18,7 @@ class ProfileViewModel extends ViewModel<ProfileState> {
     required this.changeProfilePhoto,
     required this.removeProfilePhoto,
     required this.signOut,
+    required this.unregisterDevice,
     required this.clearLocalGroups,
     required this.clearLocalContributions,
   }) : super(const ProfileState());
@@ -29,6 +30,7 @@ class ProfileViewModel extends ViewModel<ProfileState> {
   final ChangeProfilePhotoUseCase changeProfilePhoto;
   final RemoveProfilePhotoUseCase removeProfilePhoto;
   final SignOutUseCase signOut;
+  final UnregisterDeviceUseCase unregisterDevice;
   final ClearLocalGroupsUseCase clearLocalGroups;
   final ClearLocalContributionsUseCase clearLocalContributions;
 
@@ -78,6 +80,12 @@ class ProfileViewModel extends ViewModel<ProfileState> {
   Future<void> closeSession() async {
     await clearLocalGroups.execute();
     await clearLocalContributions.execute();
+    try {
+      // While the session is still open: the backend stops sending the pushes of the member here.
+      await unregisterDevice.execute();
+    } catch (_) {
+      // The session closes anyway; the backend drops the device when its token stops working.
+    }
     try {
       await signOut.execute();
     } on AppException {

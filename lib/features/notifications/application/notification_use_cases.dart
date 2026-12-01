@@ -52,3 +52,21 @@ class MarkNoticesSeenUseCase {
 
   Future<void> execute(DateTime until) => repository.markSeen(until);
 }
+
+/// Registers this phone for the pushes of the member, after the session opens and when the token changes.
+class RegisterDeviceUseCase {
+  const RegisterDeviceUseCase({required this.repository});
+
+  final NotificationRepository repository;
+
+  Future<void> execute() => repository.registerDevice();
+}
+
+/// Stops the pushes to this phone before the session closes.
+class UnregisterDeviceUseCase {
+  const UnregisterDeviceUseCase({required this.repository});
+
+  final NotificationRepository repository;
+
+  Future<void> execute() => repository.unregisterDevice();
+}
