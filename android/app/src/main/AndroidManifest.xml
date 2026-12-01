@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The app consumes the Pozzo RESTful services. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android 13 and later ask the member before showing the notices of Pozzo. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="Pozzo"
         android:name="${applicationName}"
@@ -43,6 +45,14 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- The notices the backend sends while the app is closed: Android shows them in the channel the
+             app creates and with the Pozzo icon. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="pozzo_notices" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

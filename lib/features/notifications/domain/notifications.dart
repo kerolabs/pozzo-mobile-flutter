@@ -47,4 +47,10 @@ abstract class NotificationRepository {
   Future<DateTime?> lastSeenAt();
 
   Future<void> markSeen(DateTime until);
+
+  /// Registers this phone to receive the pushes of the member; it keeps the id the backend gives it.
+  Future<void> registerDevice();
+
+  /// Stops the pushes to this phone when the session closes.
+  Future<void> unregisterDevice();
 }
