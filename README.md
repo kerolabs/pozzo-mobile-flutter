@@ -27,14 +27,17 @@ lib/
 
 Packages: `http` for the services, `get_it` for dependency injection, `sqflite` for local storage (session,
 groups and the last copy of the contributions, to show them without signal), `image_picker` for the photos of
-receipts and profiles and `url_launcher` for the Terms and the Privacy Policy.
+receipts and profiles, `google_mlkit_text_recognition` to read the receipts on the phone, `firebase_messaging` and
+`flutter_local_notifications` for the push notifications, `share_plus` for the share sheet and `url_launcher` for
+the Terms and the Privacy Policy.
 
 Each page creates its view model from the service locator and listens to it with a `ListenableBuilder`; the view
 model keeps an immutable state and calls the use cases, which only know the repository contracts of the domain.
 
-What the Android application does with native services is left out: the push notifications (Firebase Cloud
-Messaging; the notices are read from the inbox in the "Avisos" tab) and the reading of receipts on the phone (ML Kit;
-the member writes the data of the receipt and its photo is kept with the contribution).
+The push notifications come from Firebase Cloud Messaging, in the `kerolabs-pozzo` project
+(`android/app/google-services.json`): after the session opens the phone registers its token in the services, which
+send each notice to it, and it unregisters before the session closes. Tapping a notice opens the screen it points
+to, as the notices of the "Avisos" tab do.
 
 ## Getting started
 

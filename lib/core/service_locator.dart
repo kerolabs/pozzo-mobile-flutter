@@ -40,6 +40,7 @@ import 'package:pozzo/features/notifications/application/notification_use_cases.
 import 'package:pozzo/features/notifications/domain/notifications.dart';
 import 'package:pozzo/features/notifications/infrastructure/local/notice_preferences.dart';
 import 'package:pozzo/features/notifications/infrastructure/notification_repository_impl.dart';
+import 'package:pozzo/features/notifications/infrastructure/push/push_messages.dart';
 import 'package:pozzo/features/notifications/infrastructure/remote/notifications_api.dart';
 import 'package:pozzo/features/notifications/presentation/notices_view_model.dart';
 import 'package:pozzo/features/savings_groups/application/group_use_cases.dart';
@@ -125,6 +126,7 @@ void _iam() {
       changeProfilePhoto: getIt(),
       removeProfilePhoto: getIt(),
       signOut: getIt(),
+      unregisterDevice: getIt(),
       clearLocalGroups: getIt(),
       clearLocalContributions: getIt(),
     ),
@@ -339,8 +341,13 @@ void _complianceHistory() {
 void _notifications() {
   getIt.registerLazySingleton<NotificationsApi>(() => NotificationsApi(client: getIt<ApiClient>()));
   getIt.registerLazySingleton<NoticePreferences>(() => NoticePreferences(appDatabase: getIt<AppDatabase>()));
+  getIt.registerLazySingleton<PushMessages>(PushMessages.new);
   getIt.registerLazySingleton<NotificationRepository>(
-    () => NotificationRepositoryImpl(api: getIt<NotificationsApi>(), preferences: getIt<NoticePreferences>()),
+    () => NotificationRepositoryImpl(
+      api: getIt<NotificationsApi>(),
+      preferences: getIt<NoticePreferences>(),
+      push: getIt<PushMessages>(),
+    ),
   );
 
   NotificationRepository repository() => getIt<NotificationRepository>();
@@ -350,6 +357,8 @@ void _notifications() {
   getIt.registerLazySingleton(() => CountUnseenNoticesUseCase(repository: repository()));
   getIt.registerLazySingleton(() => GetLastSeenNoticeUseCase(repository: repository()));
   getIt.registerLazySingleton(() => MarkNoticesSeenUseCase(repository: repository()));
+  getIt.registerLazySingleton(() => RegisterDeviceUseCase(repository: repository()));
+  getIt.registerLazySingleton(() => UnregisterDeviceUseCase(repository: repository()));
 
   getIt.registerFactory(
     () => NoticesViewModel(
